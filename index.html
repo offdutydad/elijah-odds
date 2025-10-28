@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Elijah’s Odds Calculator</title>
+<meta name="theme-color" content="#0c1014">
+<!-- iOS full-screen / A2HS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Elijah’s Odds Calculator">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Favicon (SVG) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230c1014'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial,Helvetica,sans-serif' font-size='36' text-anchor='middle' dominant-baseline='middle' fill='%2300f7a7'%3E%24%3C/text%3E%3C/svg%3E">
+<!-- (Optional) manifest injected below via JS for browsers that use it -->
+<style>
+  :root{
+    --bg:#0c1014; --card:#121721; --muted:#8da0b3; --text:#eef3f9;
+    --accent:#00f7a7; --accent2:#42a5ff; --danger:#ff5d5d; --ring:#263246;
+    --green:#00f7a7; --red:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:linear-gradient(180deg,#0a0e13, #0c1014 30%, #0c1014);
+    color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    padding:24px; display:flex; justify-content:center;
+  }
+  .wrap{width:100%; max-width:680px}
+  header{margin-bottom:14px; text-align:center}
+  h1{margin:0; font-size:1.35rem; letter-spacing:.2px}
+  .sub{color:var(--muted); font-size:.9rem; margin-top:6px}
+
+  .card{
+    background:var(--card); border:1px solid #1c2531; border-radius:16px;
+    padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.35); margin-bottom:14px;
+  }
+  label{display:block; font-size:.85rem; color:var(--muted); margin:8px 0 6px}
+  input{
+    width:100%; background:#0f131b; color:var(--text); border:1px solid #222c3a;
+    border-radius:12px; padding:14px 12px; font-size:1rem; outline:none;
+  }
+  input:focus{border-color:#2f3b4e; box-shadow:0 0 0 3px rgba(47,59,78,.35)}
+  .row{display:flex; gap:12px; flex-wrap:wrap}
+  .col{flex:1 1 220px; min-width:0}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+  .chip{
+    background:#0f131b; border:1px solid #222c3a; color:var(--text);
+    padding:8px 10px; border-radius:999px; font-size:.9rem; cursor:pointer; user-select:none;
+  }
+  .chip:hover{border-color:#2f3b4e}
+
+  .actions{display:flex; gap:10px; margin-top:12px}
+  button{
+    background:#111826; color:var(--text); border:1px solid #2a3240; border-radius:12px;
+    padding:12px; font-size:1rem; cursor:pointer; flex:1;
+  }
+  button.primary{background:linear-gradient(135deg,var(--accent),#07d39a); color:#04291e; font-weight:800; border:none}
+  button.secondary{background:#0f141c}
+  button:active{transform:translateY(1px)}
+
+  .results{
+    margin-top:16px; border-top:1px dashed #283041; padding-top:14px;
+    display:grid; grid-template-columns:1fr 1fr; gap:12px;
+  }
+  .metric{background:#0f131b; border:1px solid #222c3a; border-radius:12px; padding:14px}
+  .metric h3{margin:0 0 6px; font-size:.85rem; color:var(--muted)}
+  .val{font-size:1.5rem; font-weight:900; letter-spacing:.3px}
+  .good{color:var(--green)} .bad{color:var(--red)}
+  .err{color:var(--danger); font-size:.9rem; min-height:1.25em; margin-top:6px}
+  .hint{font-size:.85rem; color:var(--muted); margin-top:8px}
+
+  /* Collapsible Parlay */
+  details{border:1px solid #1c2531; border-radius:14px; overflow:hidden; background:#101622}
+  summary{
+    list-style:none; cursor:pointer; padding:14px 16px; font-weight:700; position:relative;
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(180deg,#111829,#101622);
+  }
+  summary::-webkit-details-marker{display:none}
+  .tag{font-size:.8rem; color:#09131f; background:linear-gradient(135deg,var(--accent2),#5ed2ff);
+       padding:6px 10px; border-radius:999px; font-weight:800}
+  .parlay-inner{padding:14px}
+  .legs{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media (max-width:540px){ .legs{grid-template-columns:1fr} }
+
+  .toggle{
+    display:inline-flex; align-items:center; gap:8px; background:#0f141c; padding:8px 10px; border-radius:999px;
+    border:1px solid #223046; margin:8px 0 2px 0; user-select:none;
+  }
+  .toggle input{accent-color:#42a5ff}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+  /* Fun+Flashy animations */
+  .flash{ animation:flashGlow .7s ease, bounce .6s ease; }
+  @keyframes flashGlow{
+    0%{box-shadow:0 0 0 rgba(0,0,0,0)}
+    30%{box-shadow:0 0 0 6px rgba(0,247,167,.25)}
+    100%{box-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  .flash.bad{ animation:flashRed .7s ease, bounce .6s ease; }
+  @keyframes flashRed{
+    0%{box-shadow:0 0 0 rgba(0,0,0,0)}
+    30%{box-shadow:0 0 0 6px rgba(255,93,93,.25)}
+    100%{box-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  @keyframes bounce{
+    0%{transform:scale(1)}
+    35%{transform:scale(1.06)}
+    100%{transform:scale(1)}
+  }
+
+  footer{margin-top:10px; text-align:center; color:var(--muted); font-size:.8rem}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Elijah’s Odds Calculator</h1>
+      <div class="sub">American odds → Profit &amp; Total Payout • Works offline • Saves your last inputs</div>
+    </header>
+
+    <!-- Single Bet Card -->
+    <section class="card" aria-labelledby="singleTitle">
+      <h2 id="singleTitle" style="margin:0 0 10px;font-size:1.05rem">Single Bet</h2>
+
+      <div class="row">
+        <div class="col">
+          <label for="odds">Odds (American)</label>
+          <input id="odds" inputmode="numeric" placeholder="+150 or -120" autocomplete="off">
+          <div class="chips" aria-hidden="true">
+            <div class="chip" data-odds="+100">+100</div>
+            <div class="chip" data-odds="+150">+150</div>
+            <div class="chip" data-odds="+300">+300</div>
+            <div class="chip" data-odds="-110">-110</div>
+            <div class="chip" data-odds="-120">-120</div>
+            <div class="chip" data-odds="-200">-200</div>
+          </div>
+        </div>
+        <div class="col">
+          <label for="wager">Wager</label>
+          <input id="wager" inputmode="decimal" placeholder="50.00" autocomplete="off">
+          <div class="chips" aria-hidden="true">
+            <div class="chip" data-wager="5">$5</div>
+            <div class="chip" data-wager="10">$10</div>
+            <div class="chip" data-wager="25">$25</div>
+            <div class="chip" data-wager="50">$50</div>
+            <div class="chip" data-wager="100">$100</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="calcBtn">Calculate</button>
+        <button class="secondary" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="err" id="error" role="alert" aria-live="polite"></div>
+
+      <div class="results" aria-live="polite">
+        <div class="metric">
+          <h3>Profit</h3>
+          <div class="val good" id="profit">$0.00</div>
+        </div>
+        <div class="metric">
+          <h3>Total Payout</h3>
+          <div class="val" id="payout">$0.00</div>
+        </div>
+      </div>
+
+      <div class="hint">Tip: Enter odds with or without the “+” (e.g., <code>150</code> = <code>+150</code>).</div>
+    </section>
+
+    <!-- Parlay Helper -->
+    <details id="parlay" class="card">
+      <summary>
+        <span>Parlay Helper (up to 5 legs)</span>
+        <span class="tag">Tap to expand</span>
+      </summary>
+      <div class="parlay-inner">
+        <div class="toggle">
+          <label><input type="checkbox" id="oddToggle"> Show Decimal Odds</label>
+        </div>
+
+        <div class="legs" id="legs">
+          <div class="col"><label>Leg 1 Odds</label><input class="leg" inputmode="numeric" placeholder="+120 / -110"></div>
+          <div class="col"><label>Leg 2 Odds</label><input class="leg" inputmode="numeric" placeholder="+150 / -120"></div>
+          <div class="col"><label>Leg 3 Odds</label><input class="leg" inputmode="numeric" placeholder="+200 / -135"></div>
+          <div class="col"><label>Leg 4 Odds</label><input class="leg" inputmode="numeric" placeholder="+250 / -140"></div>
+          <div class="col"><label>Leg 5 Odds</label><input class="leg" inputmode="numeric" placeholder="+300 / -150"></div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="col">
+            <label for="parlayWager">Parlay Wager</label>
+            <input id="parlayWager" inputmode="decimal" placeholder="25.00">
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:12px">
+          <div class="metric">
+            <h3>Combined Odds</h3>
+            <div class="val" id="combinedOdds">+0</div>
+          </div>
+          <div class="metric">
+            <h3>Total Payout</h3>
+            <div class="val" id="parlayPayout">$0.00</div>
+          </div>
+          <div class="metric">
+            <h3>Profit</h3>
+            <div class="val" id="parlayProfit">$0.00</div>
+          </div>
+          <div class="metric">
+            <h3>Decimal Odds</h3>
+            <div class="val" id="combinedDec">1.000</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="calcParlayBtn">Calculate Parlay</button>
+          <button class="secondary" id="clearParlayBtn">Clear Parlay</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="actions">
+      <button id="resetAll" class="secondary" style="border-style:dashed">Reset All</button>
+    </div>
+
+    <footer>No data leaves your device • Add to Home Screen for app-like use</footer>
+  </main>
+
+<script>
+  // ----- Minimal manifest (injected via data URL) for browsers that support it -----
+  (function(){
+    const manifest = {
+      name: "Elijah’s Odds Calculator",
+      short_name: "Elijah’s Odds",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0c1014",
+      theme_color: "#0c1014",
+      icons: [
+        { "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230c1014'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial,Helvetica,sans-serif' font-size='320' text-anchor='middle' dominant-baseline='middle' fill='%2300f7a7'%3E%24%3C/text%3E%3C/svg%3E", "sizes":"512x512", "type":"image/svg+xml" }
+      ]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+  })();
+
+  // ----- Optional: Service worker (only works when hosted on HTTPS or localhost) -----
+  (function(){
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        const CACHE = 'elijah-odds-v1';
+        self.addEventListener('install', e => {
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
+              const copy = resp.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
+              return resp;
+            }).catch(()=> caches.match('./')))
+          );
+        });
+      `;
+      const blob = new Blob([swCode], {type:'text/javascript'});
+      const swUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swUrl).catch(()=>{});
+    }
+  })();
+
+  // ====== App logic ======
+  const $ = s => document.querySelector(s);
+  const fmt = n => new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n||0);
+
+  const oddsEl = $('#odds'), wagerEl = $('#wager'), profitEl = $('#profit'), payoutEl = $('#payout'), errEl = $('#error');
+
+  function parseOdds(input){
+    if(!input) return NaN;
+    let s = String(input).trim();
+    s = s.replace(/[^\d\-\+]/g,''); // keep digits and sign
+    if(!s) return NaN;
+    if(/^\d/.test(s)) s = '+' + s; // treat bare "150" as +150
+    const n = Number(s);
+    return Number.isFinite(n) && n!==0 ? n : NaN;
+  }
+  function profitFromAmerican(odds, stake){
+    return odds > 0 ? stake*(odds/100) : stake*(100/Math.abs(odds));
+  }
+  function toDecimal(odds){
+    return odds > 0 ? 1 + odds/100 : 1 + 100/Math.abs(odds);
+  }
+  function fromDecimalToAmerican(dec){
+    const imp = dec - 1;
+    if (imp <= 0) return 0;
+    return dec >= 2 ? Math.round(imp*100) : -Math.round(100/imp);
+  }
+  function animateNumber(el, value, positive=true){
+    el.textContent = value;
+    el.classList.remove('flash','bad','good');
+    void el.offsetWidth; // restart animation
+    el.classList.add('flash');
+    el.classList.add(positive ? 'good' : 'bad');
+  }
+
+  function calcSingle(){
+    errEl.textContent = '';
+    const odds = parseOdds(oddsEl.value);
+    const stake = Number(String(wagerEl.value).replace(/[^0-9.]/g,''));
+    if (!Number.isFinite(odds)){
+      errEl.textContent = 'Enter valid American odds (e.g., +150 or -120).';
+      animateNumber(profitEl, fmt(0), true);
+      animateNumber(payoutEl, fmt(0), true);
+      return;
+    }
+    if (!Number.isFinite(stake) || stake<=0){
+      errEl.textContent = 'Enter a wager greater than 0.';
+      animateNumber(profitEl, fmt(0), true);
+      animateNumber(payoutEl, fmt(0), true);
+      return;
+    }
+    const profit = profitFromAmerican(odds, stake);
+    const payout = stake + profit;
+    animateNumber(profitEl, fmt(profit), profit>=0);
+    animateNumber(payoutEl, fmt(payout), true);
+    localStorage.setItem('eo_odds', oddsEl.value);
+    localStorage.setItem('eo_wager', wagerEl.value);
+  }
+
+  // Quick chips
+  document.querySelectorAll('.chip[data-odds]').forEach(ch => ch.addEventListener('click', () => { oddsEl.value = ch.dataset.odds; calcSingle(); }));
+  document.querySelectorAll('.chip[data-wager]').forEach(ch => ch.addEventListener('click', () => { wagerEl.value = ch.dataset.wager; calcSingle(); }));
+
+  $('#calcBtn').addEventListener('click', calcSingle);
+  $('#clearBtn').addEventListener('click', () => {
+    oddsEl.value=''; wagerEl.value=''; errEl.textContent='';
+    animateNumber(profitEl, fmt(0), true); animateNumber(payoutEl, fmt(0), true);
+  });
+  [oddsEl,wagerEl].forEach(el => el.addEventListener('keydown', e => { if(e.key==='Enter') calcSingle(); }));
+  [oddsEl,wagerEl].forEach(el => el.addEventListener('input', () => {
+    localStorage.setItem('eo_odds', oddsEl.value);
+    localStorage.setItem('eo_wager', wagerEl.value);
+  }));
+  window.addEventListener('DOMContentLoaded', () => {
+    const o = localStorage.getItem('eo_odds'); if (o) oddsEl.value = o;
+    const w = localStorage.getItem('eo_wager'); if (w) wagerEl.value = w;
+    if (o && w) calcSingle();
+
+    document.querySelectorAll('.leg').forEach((el,i)=>{
+      const v = localStorage.getItem('eo_leg_'+i);
+      if(v) el.value = v;
+    });
+    const pw = localStorage.getItem('eo_parlay_w'); if (pw) $('#parlayWager').value = pw;
+    $('#oddToggle').checked = localStorage.getItem('eo_show_dec') === '1';
+  });
+
+  // Parlay
+  function calcParlay(){
+    const legInputs = Array.from(document.querySelectorAll('.leg'));
+    const stake = Number(String($('#parlayWager').value).replace(/[^0-9.]/g,''));
+    const oddsList = [];
+    for(const el of legInputs){
+      if(el.value.trim()==='') continue;
+      const o = parseOdds(el.value);
+      if(Number.isFinite(o)) oddsList.push(o);
+    }
+    let combinedDec = 1;
+    for(const o of oddsList) combinedDec *= toDecimal(o);
+    const american = fromDecimalToAmerican(combinedDec);
+    const profit = Number.isFinite(stake) && stake>0 ? stake*(combinedDec-1) : 0;
+    const payout = Number.isFinite(stake) && stake>0 ? stake*combinedDec : 0;
+
+    const showDecimal = $('#oddToggle').checked;
+    const combText = showDecimal ? (combinedDec.toFixed(3)+'x') : ((american>=0?'+':'') + american);
+    animateNumber($('#combinedOdds'), combText, american>=0);
+    animateNumber($('#combinedDec'), combinedDec.toFixed(3), true);
+    animateNumber($('#parlayProfit'), fmt(profit), profit>=0);
+    animateNumber($('#parlayPayout'), fmt(payout), true);
+
+    legInputs.forEach((el,i)=>localStorage.setItem('eo_leg_'+i, el.value));
+    localStorage.setItem('eo_parlay_w', $('#parlayWager').value);
+  }
+  $('#calcParlayBtn').addEventListener('click', calcParlay);
+  $('#clearParlayBtn').addEventListener('click', ()=>{
+    document.querySelectorAll('.leg').forEach((el,i)=>{ el.value=''; localStorage.removeItem('eo_leg_'+i); });
+    $('#parlayWager').value=''; localStorage.removeItem('eo_parlay_w');
+    animateNumber($('#combinedOdds'), '+0', true);
+    animateNumber($('#combinedDec'), '1.000', true);
+    animateNumber($('#parlayProfit'), fmt(0), true);
+    animateNumber($('#parlayPayout'), fmt(0), true);
+  });
+  $('#oddToggle').addEventListener('change', ()=>{
+    localStorage.setItem('eo_show_dec', $('#oddToggle').checked ? '1':'0');
+    calcParlay();
+  });
+
+  // Reset All
+  $('#resetAll').addEventListener('click', ()=>{
+    if(!confirm('Reset all inputs and results?')) return;
+    oddsEl.value=''; wagerEl.value='';
+    animateNumber(profitEl, fmt(0), true); animateNumber(payoutEl, fmt(0), true);
+    errEl.textContent='';
+    document.querySelectorAll('.leg').forEach(el=>el.value='');
+    $('#parlayWager').value='';
+    animateNumber($('#combinedOdds'), '+0', true);
+    animateNumber($('#combinedDec'), '1.000', true);
+    animateNumber($('#parlayProfit'), fmt(0), true);
+    animateNumber($('#parlayPayout'), fmt(0), true);
+    localStorage.removeItem('eo_odds'); localStorage.removeItem('eo_wager');
+    document.querySelectorAll('.leg').forEach((_,i)=>localStorage.removeItem('eo_leg_'+i));
+    localStorage.removeItem('eo_parlay_w'); // keep show_dec preference
+  });
+</script>
+</body>
+</html>
